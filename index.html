@@ -65,12 +65,12 @@ canvas{display:block;width:100%;height:100%}
 #actBtn.take{background:linear-gradient(135deg,#0fbf73,#18e88f);color:#04150c;box-shadow:0 8px 24px rgba(24,232,143,.4)}
 #actBtn.mount{background:linear-gradient(135deg,#ffb300,#ff7a1f);color:#1a0d00;box-shadow:0 8px 24px rgba(255,160,0,.45)}
 #actBtn.npc{background:linear-gradient(135deg,#ff2d6f,#a83dff);box-shadow:0 8px 24px rgba(255,45,111,.45)}
-.dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 .up{border-radius:14px;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:76px;transition:transform .1s,opacity .2s}
 .up:active:not(:disabled){transform:scale(.95)}
 .up:disabled{opacity:.42}
 .up svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.up b{font-size:12px;font-weight:800;line-height:1.15;text-align:center}
+.up b{font-size:11px;font-weight:800;line-height:1.15;text-align:center}
 .up .cost{font-size:13px;font-weight:900;color:var(--g)}
 .up small{font-size:11px;color:#ffc24a;font-weight:700}
 </style>
@@ -81,6 +81,7 @@ canvas{display:block;width:100%;height:100%}
     <button class="up glass" id="upLock"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b>Быстрый замок</b><span class="cost" id="cLock"></span><small id="lLock"></small></button>
     <button class="up glass" id="upIntern"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><b>Стажёр</b><span class="cost" id="cIntern"></span><small id="lIntern"></small></button>
     <button class="up glass" id="upRigger"><svg viewBox="0 0 24 24"><path d="M12 1v6"/><circle cx="12" cy="10" r="3"/><path d="M8 23l1-8h6l1 8M9 15l-4 3M15 15l4 3"/></svg><b>Риггер</b><span class="cost" id="cRigger"></span><small id="lRigger"></small></button>
+    <button class="up glass" id="upHelmet"><svg viewBox="0 0 24 24"><path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 6v4M9 7l1 3M15 7l-1 3"/></svg><b>Стальная каска</b><span class="cost" id="cHelmet"></span><small id="lHelmet"></small></button>
   </div>
 </div>
 
@@ -350,11 +351,12 @@ function updUI(){
   const mx = (c, n, el, cel, lel) => { if(n >= 3){ $(cel).textContent = 'макс.'; $(lel).textContent = '3 из 3'; $(el).disabled = true; } else { $(cel).textContent = fmt(c); $(lel).textContent = n + ' из 3'; $(el).disabled = budget < c; } };
   mx(up.cIntern, up.interns, 'upIntern', 'cIntern', 'lIntern');
   mx(up.cRigger, up.riggers, 'upRigger', 'cRigger', 'lRigger');
+  if(up.helmet){ $('cHelmet').textContent = 'надета'; $('lHelmet').textContent = 'не пробить'; $('upHelmet').disabled = true; } else { $('cHelmet').textContent = fmt(up.cHelmet); $('lHelmet').textContent = 'защита'; $('upHelmet').disabled = budget < up.cHelmet; }
   $('autoBtn').textContent = autoMode ? 'Авто вкл' : 'Авто'; $('autoBtn').classList.toggle('on', autoMode);
 }
 
 /* ===================== уровни ===================== */
-function resetUpgrades(){ Object.assign(up, { tier:0, maxRows:2, cLadder:800, lock:1, cLock:600, interns:0, cIntern:1200, riggers:0, cRigger:1500 }); interns = []; riggers = []; }
+function resetUpgrades(){ Object.assign(up, { tier:0, maxRows:2, cLadder:800, lock:1, cLock:600, interns:0, cIntern:1200, riggers:0, cRigger:1500, helmet:false, cHelmet:2000 }); interns = []; riggers = []; }
 function setup(idx, keep){
   lvlIdx = idx % LEVELS.length; cols = L().cols; resize();
   cabsLvl = 0; doneRows = 0;
@@ -462,6 +464,7 @@ function buy(k){
   else if(k === 'lock' && budget >= up.cLock){ budget -= up.cLock; up.lock++; up.cLock = Math.round(up.cLock * 1.55); snd.upg(); say('Шуруповёрт на турбо!', 2.2); ftext(pl.x, pl.y + 50, 'Замок +1', '#8fd0ff'); }
   else if(k === 'intern' && up.interns < 3 && budget >= up.cIntern){ budget -= up.cIntern; up.interns++; up.cIntern = Math.round(up.cIntern * 1.65); addIntern(up.interns); snd.upg(); say('Стажёр вышел на смену!', 2.4); }
   else if(k === 'rigger' && up.riggers < 3 && budget >= up.cRigger){ budget -= up.cRigger; up.riggers++; up.cRigger = Math.round(up.cRigger * 1.65); addRigger(up.riggers); snd.upg(); say('Риггер на лебёдке! Верх на нём!', 2.6); ftext(0, up.maxRows * cab + 30, 'Риггер нанят!', '#ffd54a', 16); }
+  else if(k === 'helmet' && !up.helmet && budget >= up.cHelmet){ budget -= up.cHelmet; up.helmet = true; snd.upg(); sparks(pl.x, pl.y + 60, '#cfd8e3', 24); }
   updUI();
 }
 function addIntern(i){ interns.push({ id:i, x: caseX() + 14 * i, y:0, carry:false, st:'toCase', tr:0, tc:0, mt:0, stuck:0, sp:150 + i * 20, walk: rnd(0, 6), say:'Несу модуль!', sayT:2, hat: ['#18e88f','#ffb300','#ff2d6f'][(i - 1) % 3] }); }
@@ -629,10 +632,11 @@ function update(dt){
 
   // предметы
   itemT -= dt; if(itemT <= 0){ spawnItem(); itemT = Math.max(2.2, 4.4 - doneRows * .08); }
-  for(let i = items.length - 1; i >= 0; i--){ const it = items[i]; it.y += it.vy * dt; it.x += it.vx * dt; it.rot += dt * 3;
-    if(Math.hypot(pl.x - it.x, pl.y + 28 - it.y) < 30){
+  for(let i = items.length - 1; i >= 0; i--){ const it = items[i]; if(it.bounced) it.vy -= 600 * dt; it.y += it.vy * dt; it.x += it.vx * dt; it.rot += dt * 3;
+    if(!it.bounced && Math.hypot(pl.x - it.x, pl.y + 28 - it.y) < 30){
       if(it.type === 'tape'){ sway *= .2; swayV = 0; budget += 150; stats.earned += 150; snd.upg(); sparks(it.x, it.y, '#5ec8ff', 14); updUI(); }
       else if(it.type === 'energy'){ pl.energy = 10; snd.energy(); sparks(it.x, it.y, '#ffd54a', 16); updUI(); }
+      else if(up.helmet){ snd.bonk(); sparks(it.x, it.y, '#cfd8e3', 18); it.vy = 260; it.vx = rnd(-160, 160); it.y += 10; it.bounced = true; continue; }
       else { pl.hp--; stats.heads = (stats.heads || 0) + 1; shake = .35; buzz(90); sparks(it.x, it.y, '#ffe066', 14); snd.bonk(); updUI();
         if(boss.st !== 'away' && boss.st !== 'leave' && boss.kind !== 'host'){ boss.say = pick(['Каску надень!','Уволен!','#@#&%!','Проклятье морей!']); boss.sayT = 1.8; setMood('shock', 1.6); }
         if(boss.kind === 'host' && boss.st !== 'away'){ boss.say = pick(['Это опасно!','Надо лечить!','Бегом к врачу!','Посмотрите, какой ужас.']); boss.sayT = 1.8; }
@@ -1015,7 +1019,8 @@ function person(sx, sy, o){
   else { ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(-2.4 + fd, -35.6, 1, 0, 7); ctx.arc(2.4 + fd, -35.6, 1, 0, 7); ctx.fill();
     ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = .9; ctx.beginPath(); ctx.arc(fd, -33, 2, .2, 2.9); ctx.stroke(); }
   if(o.headset){ ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -36, 7, Math.PI, 0); ctx.stroke(); ctx.fillStyle = '#38bdf8'; ctx.fillRect(-8, -37, 3, 5); ctx.fillRect(5, -37, 3, 5); }
-  else if(o.hat){ ctx.fillStyle = o.hat; ctx.beginPath(); ctx.arc(0, -37, 7, Math.PI, 0); ctx.fill(); rr(-8.6, -37.6, 17.2, 2.4, 1); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-.6, -43.5, 1.2, 6); }
+  else if(o.hat){ ctx.fillStyle = o.hat; ctx.beginPath(); ctx.arc(0, -37, o.steel ? 8 : 7, Math.PI, 0); ctx.fill(); rr(-8.6, -37.6, 17.2, 2.4, 1); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-.6, -43.5, 1.2, 6);
+    if(o.steel){ ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(-3, -41, 1.8, 0, 7); ctx.fill(); ctx.fillStyle = '#5b6573'; [-5, 0, 5].forEach(x => { ctx.beginPath(); ctx.arc(x, -38.6, .9, 0, 7); ctx.fill(); }); } }
   else if(o.hair){ ctx.fillStyle = o.hair; ctx.beginPath(); ctx.arc(0, -37, 6.5, Math.PI * 1.05, -.05); ctx.fill(); }
   if(o.laptop){ ctx.fillStyle = '#8c94a8'; ctx.fillRect(-15, -22, 10, 6); ctx.fillStyle = '#5ec8ff'; ctx.fillRect(-14, -21, 8, 4); }
   if(o.carry){ ctx.fillStyle = '#1b1e2b'; rr(-14, -60, 28, 17, 2); ctx.fill(); ctx.strokeStyle = '#5a6278'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -1242,7 +1247,7 @@ function draw(){
     ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(8, -32); ctx.moveTo(8, -20); ctx.lineTo(-8, -32); ctx.stroke(); ctx.restore();
     }
   // игрок
-  person(SX(pl.x), SY(pl.y), { k:1.35, hat:'#ff7a1f', stripe:'#ff7a1f', carry: pl.carry, moving: T - (pl.lastMove || 0) < .12, walk: pl.walk, face: pl.face, mount: pl.mount, stun: pl.stun > 0 });
+  person(SX(pl.x), SY(pl.y), { k:1.35, hat: up.helmet ? '#b9c4d2' : '#ff7a1f', steel: up.helmet, stripe:'#ff7a1f', carry: pl.carry, moving: T - (pl.lastMove || 0) < .12, walk: pl.walk, face: pl.face, mount: pl.mount, stun: pl.stun > 0 });
   if(pl.energy > 0){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; const rg = ctx.createRadialGradient(SX(pl.x), SY(pl.y) - 26, 0, SX(pl.x), SY(pl.y) - 26, 34); rg.addColorStop(0, 'rgba(255,190,40,.35)'); rg.addColorStop(1, 'rgba(255,190,40,0)'); ctx.fillStyle = rg; ctx.fillRect(SX(pl.x) - 34, SY(pl.y) - 60, 68, 68); ctx.restore(); }
   if(pl.mount && pl.slot){ const bx = SX(pl.x) - 22, by = SY(pl.y) - 92; ctx.fillStyle = 'rgba(6,8,14,.85)'; rr(bx, by, 44, 8, 4); ctx.fill(); ctx.fillStyle = '#ffc24a'; rr(bx + 1, by + 1, 42 * pl.mp, 6, 3); ctx.fill(); }
   if(finger.on){ ctx.strokeStyle = 'rgba(94,200,255,.5)'; ctx.lineWidth = 2; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(SX(pl.x), SY(pl.y) - 26); ctx.lineTo(finger.x, finger.y); ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = 'rgba(94,200,255,.8)'; ctx.beginPath(); ctx.arc(finger.x, finger.y, 14, 0, 7); ctx.stroke(); }
@@ -1384,7 +1389,7 @@ addEventListener('keydown', e => { keys[e.code] = true;
   if(e.code === 'Space' || e.code === 'KeyE'){ e.preventDefault(); act(); }
   else if(e.code === 'KeyT') toggleAuto();
   else if(e.code === 'KeyM') toggleMusic();
-  else if(e.code === 'Digit1') buy('ladder'); else if(e.code === 'Digit2') buy('lock'); else if(e.code === 'Digit3') buy('intern'); else if(e.code === 'Digit4') buy('rigger');
+  else if(e.code === 'Digit1') buy('ladder'); else if(e.code === 'Digit2') buy('lock'); else if(e.code === 'Digit3') buy('intern'); else if(e.code === 'Digit4') buy('rigger'); else if(e.code === 'Digit5') buy('helmet');
   else if(e.code === 'Escape') state === 'MENU' ? closeMenu() : openMenu(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for(const k in keys) keys[k] = false; finger.on = false; });
@@ -1401,6 +1406,7 @@ $('upLadder').addEventListener('click', () => buy('ladder'));
 $('upLock').addEventListener('click', () => buy('lock'));
 $('upIntern').addEventListener('click', () => buy('intern'));
 $('upRigger').addEventListener('click', () => buy('rigger'));
+$('upHelmet').addEventListener('click', () => buy('helmet'));
 $('startBtn').addEventListener('click', start);
 $('retryBtn').addEventListener('click', () => { $('overOv').classList.add('hide'); const keepB = budget; setup(lvlIdx, true); budget = keepB; resetUpgrades(); updUI(); });
 $('overRestart').addEventListener('click', () => { $('overOv').classList.add('hide'); setup(0, false); });
