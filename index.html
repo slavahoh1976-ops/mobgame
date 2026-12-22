@@ -545,12 +545,12 @@ function bossOrder(){
 }
 function setMood(k, d){ if(boss.st === 'away') return; boss.mood = k; boss.moodT = d; }
 function updBoss(dt){
-  const b = boss; b.moodT = Math.max(0, b.moodT - dt); b.sayT -= dt; b.t -= dt; b.cd -= dt; b.spin = Math.max(0, b.spin - dt);
+  const b = boss; b.moodT = Math.max(0, b.moodT - dt); b.sayT -= dt / 3.5; b.t -= dt; b.cd -= dt; b.spin = Math.max(0, b.spin - dt);
   const spot = bossSpot();
   if(b.st === 'away'){
     if(b.t <= 0){ const r = Math.random();
       b.item = Math.random() < .5 ? 'brush' : 'script'; b.cd = 2.5;
-      b.stay = rnd(13, 19) + lvlIdx * 2.5; alert(BP('alert'), R); siren(); b.dy = 0; b.pop = 1;
+      b.stay = rnd(24, 32) + lvlIdx * 2.5; alert(BP('alert'), R); siren(); b.dy = 0; b.pop = 1;
       if(r < .55){ b.x = W / 2 + 40; b.tx = spot; b.st = 'walk'; b.say = BP('side'); b.sayT = 2.4; }
       else if(r < .78){ b.x = caseX() + 4; b.st = 'popup'; b.t = .9; b.pop = 0; b.say = BP('pop'); b.sayT = 1.8; sparks(caseX(), 50, '#ffd54a', 26, 180); snd.boom(); }
       else { b.x = spot; b.dy = Math.max(260, topWorld() - 40); b.st = 'drop'; b.say = BP('drop'); b.sayT = 2.4; snd.zip(false); } }
@@ -569,7 +569,7 @@ function updBoss(dt){
       const vic = [pl, ...interns].find(p => p.y < 22 && !(p.stun > 0) && !(p.stunT > 0) && b.x - p.x > -14 && b.x - p.x < reach);
       if(vic && b.cd <= 0 && b.st === 'yell' && boss.kind !== 'host'){ b.st = 'swing'; b.t = .32; b.victim = vic; b.reach = reach; } }
     if(b.st === 'yell' && b.t <= 0 && Math.random() < .18 && boss.kind !== 'host'){ b.item = b.item === 'brush' ? 'script' : 'brush'; b.say = b.item === 'brush' ? 'Где моя щётка?! А, вот она!' : 'Дайте сценарий! Сейчас почитаем!'; b.sayT = 2; b.t = rnd(3, 5); }
-    if(b.st === 'yell' && b.t <= 0){ if(Math.random() < .4){ const k = pick(['sleep','selfie','tablet']); b.st = k; b.t = k === 'sleep' ? rnd(4, 5.5) : rnd(2.4, 3.2); b.flashed = false; b.say = BP('sp')[k]; b.sayT = 2.2; } else b.t = rnd(4, 6); } }
+    if(b.st === 'yell' && b.t <= 0){ if(Math.random() < .4 && b.sayT <= 0){ const k = pick(['sleep','selfie','tablet']); b.st = k; b.t = k === 'sleep' ? rnd(4, 5.5) : rnd(2.4, 3.2); b.flashed = false; b.say = BP('sp')[k]; b.sayT = 2.2; } else b.t = rnd(4, 6); } }
   else if(b.st === 'sleep'){ armGoal = .5; if(b.t <= 0){ b.say = BP('woke'); b.sayT = 2; b.st = 'yell'; b.t = rnd(4, 6); } }
   else if(b.st === 'selfie'){ armGoal = -2.3; if(!b.flashed && b.t < 1.2){ b.flashed = true; flash = .18; sparks(b.x, 110, '#ffffff', 16, 120); snd.tone(1800, .05, 'square', .06); b.say = BP('flash'); b.sayT = 1.4; } if(b.t <= 0){ b.st = 'yell'; b.t = rnd(4, 6); } }
   else if(b.st === 'tablet'){ armGoal = .3; if(b.t <= 0){ b.say = pick(BP('tab')); b.sayT = 2; b.st = 'yell'; b.t = rnd(4, 6); } }
