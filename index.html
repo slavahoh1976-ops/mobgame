@@ -268,7 +268,7 @@ const MAL = ['Позовите Рому!','Это норма!','Это вари�
 const DIR = ['Домой никто не идет!','Ждем контент!','Скачай 2тб!','Где Рома?','В ночь будем переделывать!','Вот новый сценарий!','Нужно еще подумать!','Чего так медленно?','Рома Анну на гизеллу!','Технолоджия!','Рома бл...!'];
 const DIR_MOOD = { 'Домой никто не идет!':'angry', 'Ждем контент!':'think', 'Скачай 2тб!':'shock', 'Где Рома?':'shock', 'В ночь будем переделывать!':'angry', 'Вот новый сценарий!':'happy', 'Нужно еще подумать!':'think', 'Чего так медленно?':'angry', 'Рома Анну на гизеллу!':'happy', 'Технолоджия!':'happy', 'Рома бл...!':'angry' };
 const ROB = ['Чё тут?','У нас все по SDMI','Ставим Каталист!','Три выхода хватит','Все будем переделывать','Ну вот снова пронесло','Проектор лучше!','Премия от меня!'];
-Object.assign(DIR_MOOD, { 'Чё тут?':'think', 'У нас все по SDMI':'happy', 'Ставим Каталист!':'happy', 'Три выхода хватит':'think', 'Все будем переделывать':'angry', 'Ну вот снова пронесло':'shock', 'Проектор лучше!':'angry', 'Премия от меня!':'happy' });
+Object.assign(DIR_MOOD, { 'Чё тут?':'think', 'У нас все по SDMI':'happy', 'Ставим Каталист!':'cool', 'Три выхода хватит':'think', 'Все будем переделывать':'angry', 'Ну вот снова пронесло':'laugh', 'Проектор лучше!':'angry', 'Премия от меня!':'happy' });
 const HPH = () => L().venue === 'theatre' ? DIR : L().venue === 'dk' ? ROB : MAL;
 const HOST = {
   get yell(){ return HPH(); }, get shake(){ return HPH(); }, get charge(){ return HPH(); }, get hit(){ return HPH(); }, get touch(){ return HPH(); }, get leave(){ return HPH(); }, get miss(){ return HPH(); }, get tab(){ return HPH(); },
@@ -575,7 +575,10 @@ function updBoss(dt){
       const vic = [pl, ...interns].find(p => p.y < 22 && !(p.stun > 0) && !(p.stunT > 0) && b.x - p.x > -14 && b.x - p.x < reach);
       if(vic && b.cd <= 0 && b.st === 'yell' && boss.kind !== 'host'){ b.st = 'swing'; b.t = .32; b.victim = vic; b.reach = reach; } }
     if(b.st === 'yell' && b.t <= 0 && Math.random() < .18 && boss.kind !== 'host'){ b.item = b.item === 'brush' ? 'script' : 'brush'; b.say = b.item === 'brush' ? 'Где моя щётка?! А, вот она!' : 'Дайте сценарий! Сейчас почитаем!'; b.sayT = 2; b.t = rnd(3, 5); }
-    if(b.st === 'yell' && b.t <= 0){ if(Math.random() < .4 && b.sayT <= 0){ const k = pick(['sleep','selfie','tablet']); b.st = k; b.t = k === 'sleep' ? rnd(4, 5.5) : rnd(2.4, 3.2); b.flashed = false; b.say = BP('sp')[k]; b.sayT = 2.2; } else b.t = rnd(4, 6); } }
+    if(b.kind === 'host' && L().venue === 'dk' && b.st === 'yell' && b.moodT <= 0 && b.sayT <= 0 && Math.random() < dt * .5){ b.mood = pick(['happy','think','shock','angry','cool','laugh']); b.moodT = rnd(2.2, 3.2); }
+    if(b.kind === 'host' && L().venue === 'dk' && b.st === 'yell' && b.t <= 0 && b.sayT <= 0 && Math.random() < .45){ b.st = 'rope'; b.t = rnd(4.5, 6.5); b.mood = 'happy'; b.moodT = b.t; }
+    else if(b.st === 'yell' && b.t <= 0){ if(Math.random() < .4 && b.sayT <= 0){ const k = pick(['sleep','selfie','tablet']); b.st = k; b.t = k === 'sleep' ? rnd(4, 5.5) : rnd(2.4, 3.2); b.flashed = false; b.say = BP('sp')[k]; b.sayT = 2.2; } else b.t = rnd(4, 6); } }
+  else if(b.st === 'rope'){ armGoal = .4; if(Math.random() < dt * 2.5) snd.tone(260 + Math.random() * 40, .03, 'triangle', .02); if(b.t <= 0){ b.st = 'yell'; b.t = rnd(4, 6); b.moodT = 0; } }
   else if(b.st === 'sleep'){ armGoal = .5; if(b.t <= 0){ b.say = BP('woke'); b.sayT = 2; b.st = 'yell'; b.t = rnd(4, 6); } }
   else if(b.st === 'selfie'){ armGoal = -2.3; if(!b.flashed && b.t < 1.2){ b.flashed = true; flash = .18; sparks(b.x, 110, '#ffffff', 16, 120); snd.tone(1800, .05, 'square', .06); b.say = BP('flash'); b.sayT = 1.4; } if(b.t <= 0){ b.st = 'yell'; b.t = rnd(4, 6); } }
   else if(b.st === 'tablet'){ armGoal = .3; if(b.t <= 0){ b.say = pick(BP('tab')); b.sayT = 2; b.st = 'yell'; b.t = rnd(4, 6); } }
@@ -1062,10 +1065,10 @@ function person(sx, sy, o){
 }
 function star(x, y, r){ ctx.fillStyle = '#ffe066'; ctx.beginPath(); for(let i = 0; i < 10; i++){ const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.fill(); }
 
-function headFx(HI, HW, by, talking, mood, TK){
+function headFx(HI, HW, by, talking, mood, TK, EY){
   if(HI.complete && HI.naturalWidth){
     const hw = HW, hh = hw * HI.naturalHeight / HI.naturalWidth, sc = talking ? 1 + .04 * Math.abs(Math.sin(T * 11)) : 1;
-    let ox = 0, oy = 0; if(mood === 'angry') ox = Math.sin(T * 47) * .7; if(mood === 'shock') oy = -Math.abs(Math.sin(T * 9)) * 3;
+    let ox = 0, oy = 0; if(mood === 'angry') ox = Math.sin(T * 47) * .7; if(mood === 'shock') oy = -Math.abs(Math.sin(T * 9)) * 3; if(mood === 'laugh'){ oy = -Math.abs(Math.sin(T * 16)) * 2; ox = Math.sin(T * 23) * .5; }
     const top = by + 2 - TK * hh * sc + oy;
     if(mood === 'happy'){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; const rg = ctx.createRadialGradient(0, top + hh * .5, 2, 0, top + hh * .5, hw * .9); rg.addColorStop(0, 'rgba(255,210,80,.5)'); rg.addColorStop(1, 'rgba(255,210,80,0)'); ctx.fillStyle = rg; ctx.fillRect(-hw, top - hh * .4, hw * 2, hh * 1.8); ctx.restore(); }
     if(mood === 'angry'){
@@ -1088,6 +1091,14 @@ function headFx(HI, HW, by, talking, mood, TK){
     } else if(mood === 'shock'){
       ctx.font = '900 13px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.strokeText('!', ex + 2, top - 1); ctx.fillStyle = '#ff2d3b'; ctx.fillText('!', ex + 2, top - 1);
       const dy3 = top + hh * .35 + ((T * 1.2) % 1) * 6; ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.moveTo(-hw * .45, dy3 - 3); ctx.quadraticCurveTo(-hw * .45 - 2.4, dy3 + 1.4, -hw * .45, dy3 + 2.2); ctx.quadraticCurveTo(-hw * .45 + 2.4, dy3 + 1.4, -hw * .45, dy3 - 3); ctx.fill();
+    } else if(mood === 'cool' && EY){
+      const gy = top + hh * sc * EY.y, gx = ox + hw * sc * EY.x, gw = hw * sc * .2, gh = hw * sc * .13, gs = hw * sc * EY.d;
+      ctx.fillStyle = '#0a0a0c'; [-1, 1].forEach(k => { rr(gx + k * gs / 2 - gw / 2, gy - gh / 2, gw, gh, gh * .45); ctx.fill(); });
+      ctx.fillRect(gx - gs / 2 + gw / 2 - 1, gy - gh * .32, gs - gw + 2, gh * .2);
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; [-1, 1].forEach(k => { ctx.fillRect(gx + k * gs / 2 - gw * .3, gy - gh * .3, gw * .22, gh * .18); });
+      const k2 = (T * .6) % 1; if(k2 < .25){ ctx.fillStyle = '#fff'; const px = gx + gs / 2 + gw * .3, py = gy - gh * .4, q = 2.4 * Math.sin(k2 / .25 * Math.PI); ctx.beginPath(); ctx.moveTo(px, py - q); ctx.lineTo(px + q * .3, py - q * .3); ctx.lineTo(px + q, py); ctx.lineTo(px + q * .3, py + q * .3); ctx.lineTo(px, py + q); ctx.lineTo(px - q * .3, py + q * .3); ctx.lineTo(px - q, py); ctx.lineTo(px - q * .3, py - q * .3); ctx.fill(); }
+    } else if(mood === 'laugh'){
+      for(const sd of [-1, 1]){ const k = (T * 1.6 + (sd > 0 ? .5 : 0)) % 1, tx = sd * (hw * .36 + k * 4), ty = top + hh * .48 + k * 8; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.moveTo(tx, ty - 3); ctx.quadraticCurveTo(tx - 2.2, ty + 1.2, tx, ty + 2); ctx.quadraticCurveTo(tx + 2.2, ty + 1.2, tx, ty - 3); ctx.fill(); } ctx.globalAlpha = 1;
     } else if(mood === 'think'){
       ctx.font = '900 9px ' + FONT; ctx.textAlign = 'center'; for(let i = 0; i < 2; i++){ const k = (T * .7 + i * .5) % 1; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd23f'; ctx.fillText('?', ex - i * 5, top - 2 - k * 10); } ctx.globalAlpha = 1;
     }
@@ -1097,6 +1108,10 @@ function drawRob(sx, sy, s, face, arm, talking){
   const b = boss, moving = b.st === 'walk' || b.st === 'chase' || b.st === 'toLadder' || b.st === 'leave', sw = moving ? Math.sin(b.walk) * 3.5 : 0;
   ctx.save(); ctx.translate(sx, sy); ctx.scale(s, s);
   ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(0, 0, 9, 2.4, 0, 0, 7); ctx.fill();
+  const rope = b.st === 'rope', th = T * 14, jmp = rope ? Math.abs(Math.sin(T * 7)) * 8 : 0;
+  const ropeDraw = front => { if(!rope) return; const hy = -26 - jmp, midY = -33 + 35 * Math.cos(th), cY = 2 * midY - hy, isFront = Math.sin(th) < 0; if(isFront !== front) return;
+    ctx.strokeStyle = front ? '#ff3b8a' : 'rgba(255,59,138,.55)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-11, hy); ctx.quadraticCurveTo(0, cY, 11, hy); ctx.stroke(); };
+  ropeDraw(false); ctx.translate(0, -jmp);
   ctx.strokeStyle = '#3c4658'; ctx.lineWidth = 3.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-2.6, -15); ctx.lineTo(-2.6 + sw, -2); ctx.moveTo(2.6, -15); ctx.lineTo(2.6 - sw, -2); ctx.stroke();
   ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(-2.6 + sw + face * 1.4, -1, 3.6, 1.6, 0, 0, 7); ctx.ellipse(2.6 - sw + face * 1.4, -1, 3.6, 1.6, 0, 0, 7); ctx.fill();
   const by = -38, bh = 26;
@@ -1110,7 +1125,9 @@ function drawRob(sx, sy, s, face, arm, talking){
     ctx.fillStyle = '#b3313a'; ctx.beginPath(); ctx.arc(sd * 4.2, by + 5, .9, 0, 7); ctx.arc(sd * 3.6, by + 15, .9, 0, 7); ctx.fill(); ctx.fillStyle = '#7d8a3a'; ctx.beginPath(); ctx.arc(sd * 4.4, by + 10, .8, 0, 7); ctx.arc(sd * 3.8, by + 19, .7, 0, 7); ctx.fill(); }
   ctx.fillStyle = '#b9d2c8'; rr(-6, by - 2.5, 12, 4, 2); ctx.fill();
   const mood = b.moodT > 0 ? b.mood : '';
-  headFx(ROB_HEAD, 31, by, talking, mood, .95);
+  headFx(ROB_HEAD, 31, by, talking, mood, .95, { y:.54, x:-.06, d:.3 });
+  if(rope){ ctx.strokeStyle = '#6d84a3'; ctx.lineWidth = 3.6; for(const sd of [-1, 1]){ ctx.beginPath(); ctx.moveTo(sd * 7, by + 4); ctx.lineTo(sd * 10, by + 12); ctx.stroke(); ctx.fillStyle = '#ffd23f'; rr(sd * 11 - 1.4, by + 11, 2.8, 5, 1); ctx.fill(); }
+    ctx.translate(0, jmp); ropeDraw(true); ctx.restore(); return; }
   // рука с микрофоном
   ctx.save(); ctx.translate(face * 6.5, by + 5); ctx.rotate(arm * face * .6 + (face < 0 ? Math.PI : 0) - .5 * (face < 0 ? -1 : 1));
   ctx.strokeStyle = '#6d84a3'; ctx.lineWidth = 3.8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(9, 0); ctx.stroke();
